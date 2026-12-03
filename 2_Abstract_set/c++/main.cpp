@@ -11,54 +11,57 @@ int main(int argc, char* argv[]) {
         std::string arg = argv[i];
         if (arg == "--file" && i + 1 < argc) {
             filename = argv[++i];
-        } else if (arg == "--query" && i + 1 < argc) {
-            query = argv[++i];
+        } else if (arg == "--query") {
+            while (i + 1 < argc && argv[i + 1][0] != '-') {
+                if (!query.empty()) {
+                    query += " ";
+                }
+                query += argv[++i];
+            }
         }
     }
 
     if (filename.empty() || query.empty()) {
-        std::cerr << "Использование: " << argv[0] << " --file <путь> --query '<команда> <значение>'\n";
+        std::cerr << "Использование: " << argv[0] << " --file <путь> --query '<команда> <ключ> [значение]'\n";
         return 1;
     }
 
-    HashSet set;
-    set.loadFromFile(filename);
+    HashSet table;
+    table.loadFromFile(filename);
 
     std::stringstream ss(query);
-    std::string command, value;
-    ss >> command >> value;
+    std::string command, key, value;
+    ss >> command >> key >> value;
 
-    if (command == "SETADD") {
-        if (value.empty()) {
-            std::cerr << "Ошибка: не указано значение для добавления\n";
+    if (command == "HSET" || command == "ADD") {
+        if (key.empty() || value.empty()) {
+            std::cerr << "Ошибка: необходимо указать ключ и значение\n";
             return 1;
         }
-        if (set.add(value)) {
-            set.saveToFile(filename);
-            std::cout << "OK: Элемент '" << value << "' добавлен.\n";
-        } else {
-            std::cout << "INFO: Элемент '" << value << "' уже присутствует в множестве.\n";
-        }
-    } else if (command == "SETDEL") {
-        if (value.empty()) {
-            std::cerr << "Ошибка: не указано значение для удаления\n";
+        table.add(key, value);
+        table.saveToFile(filename);
+        std::cout << "OK: ['" << key << "' -> '" << value << "'] сохранено.\n";
+    } else if (command == "HDEL" || command == "DEL") {
+        if (key.empty()) {
+            std::cerr << "Ошибка: не указан ключ для удаления\n";
             return 1;
         }
-        if (set.del(value)) {
-            set.saveToFile(filename);
-            std::cout << "OK: Элемент '" << value << "' удален.\n";
+        if (table.del(key)) {
+            table.saveToFile(filename);
+            std::cout << "OK: Ключ '" << key << "' удален.\n";
         } else {
-            std::cout << "INFO: Элемент '" << value << "' не найден.\n";
+            std::cout << "INFO: Ключ '" << key << "' не найден.\n";
         }
-    } else if (command == "SET_AT") {
-        if (value.empty()) {
-            std::cerr << "Ошибка: не указано значение для проверки\n";
+    } else if (command == "HGET" || command == "GET") {
+        if (key.empty()) {
+            std::cerr << "Ошибка: не указан ключ для поиска\n";
             return 1;
         }
-        if (set.contains(value)) {
-            std::cout << "true\n";
+        std::string foundValue;
+        if (table.get(key, foundValue)) {
+            std::cout << foundValue << "\n";
         } else {
-            std::cout << "false\n";
+            std::cout << "INFO: Ключ '" << key << "' не найден.\n";
         }
     } else {
         std::cerr << "Неизвестная команда: " << command << "\n";

@@ -1,4 +1,4 @@
-use crate::hashSet::HashSet;
+use crate::hashSet::hashSet;
 use std::io::{self, Read, Write};
 use std::iter;
 
@@ -81,7 +81,7 @@ pub fn read_subsets() -> Box<[Subset]> {
                 }
             }
             if actual_count < size {
-                elements = elements.into_iter().take(actual_count).collect();
+                elements = elements.iter().take(actual_count).cloned().collect();
             }
         }
         sets[i] = Subset { elements };
@@ -91,18 +91,17 @@ pub fn read_subsets() -> Box<[Subset]> {
 }
 
 pub fn find_inter(set_a: &Subset, set_b: &Subset, common_elements: &mut [String]) -> usize {
-    let mut hash_set = HashSet::new(1009);
+    let mut table = hashSet::new(1009);
     for el in set_a.elements.iter() {
-        hash_set.add(el);
+        table.add(el, "1");
     }
 
-    let mut added_elements = HashSet::new(1009);
     let mut count = 0;
     for el in set_b.elements.iter() {
-        if hash_set.contains(el) && !added_elements.contains(el) {
-            added_elements.add(el);
+        if table.get(el) == Some("1") {
             common_elements[count] = el.clone();
             count += 1;
+            table.add(el, "2");
         }
     }
     count

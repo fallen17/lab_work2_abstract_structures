@@ -1,11 +1,10 @@
 mod hashSet;
 
-use hashSet::HashSet;
 use std::env;
 use std::process;
 
 fn main() {
-    let mut args = env::args();
+    let mut args = env::args().peekable();
     let program_name = args.next().unwrap_or_else(|| String::from("program"));
 
     let mut filename = String::new();
@@ -17,61 +16,64 @@ fn main() {
                 filename = val;
             }
         } else if arg == "--query" {
-            if let Some(val) = args.next() {
-                query = val;
+            while let Some(next_arg) = args.peek() {
+                if next_arg.starts_with('-') {
+                    break;
+                }
+                if !query.is_empty() {
+                    query.push(' ');
+                }
+                query.push_str(&args.next().unwrap());
             }
         }
     }
 
     if filename.is_empty() || query.is_empty() {
         eprintln!(
-            "Использование: {} --file <путь> --query '<команда> <значение>'",
+            "Использование: {} --file <путь> --query '<команда> <ключ> [значение]'",
             program_name
         );
         process::exit(1);
     }
 
-    let mut set = HashSet::new(1009);
-    set.load_from_file(&filename);
+    let mut table = hashSet::new(1009);
+    table.load_from_file(&filename);
 
     let mut parts = query.split_whitespace();
     let command = parts.next().unwrap_or("");
+    let key = parts.next().unwrap_or("");
     let value = parts.next().unwrap_or("");
 
     match command {
-        "SETADD" => {
-            if value.is_empty() {
-                eprintln!("Ошибка: не указано значение для добавления");
+        "HSET" | "ADD" => {
+            if key.is_empty() || value.is_empty() {
+                eprintln!("Ошибка: необходимо указать ключ и значение");
                 process::exit(1);
             }
-            if set.add(value) {
-                set.save_to_file(&filename);
-                println!("OK: Элемент '{}' добавлен.", value);
+            table.add(key, value);
+            table.save_to_file(&filename);
+            println!("OK: ['{}' -> '{}'] сохранено.", key, value);
+        }
+        "HDEL" | "DEL" => {
+            if key.is_empty() {
+                eprintln!("Ошибка: не указан ключ для удаления");
+                process::exit(1);
+            }
+            if table.del(key) {
+                table.save_to_file(&filename);
+                println!("OK: Ключ '{}' удален.", key);
             } else {
-                println!("INFO: Элемент '{}' уже присутствует в множестве.", value);
+                println!("INFO: Ключ '{}' не найден.", key);
             }
         }
-        "SETDEL" => {
-            if value.is_empty() {
-                eprintln!("Ошибка: не указано значение для удаления");
+        "HGET" | "GET" => {
+            if key.is_empty() {
+                eprintln!("Ошибка: не указан ключ для поиска");
                 process::exit(1);
             }
-            if set.del(value) {
-                set.save_to_file(&filename);
-                println!("OK: Элемент '{}' удален.", value);
-            } else {
-                println!("INFO: Элемент '{}' не найден.", value);
-            }
-        }
-        "SET_AT" => {
-            if value.is_empty() {
-                eprintln!("Ошибка: не указано значение для проверки");
-                process::exit(1);
-            }
-            if set.contains(value) {
-                println!("true");
-            } else {
-                println!("false");
+            match table.get(key) {
+                Some(found_value) => println!("{}", found_value),
+                None => println!("INFO: Ключ '{}' не найден.", key),
             }
         }
         _ => {

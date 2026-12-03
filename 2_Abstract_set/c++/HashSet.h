@@ -1,22 +1,26 @@
 #ifndef HASH_SET
 #define HASH_SET
 
-#include <string>
-#include <cstddef>
-
 using namespace std;
 
-class HashSet{
+#include <string>
+#include <cstddef>
+#include <cstdint>
+
+class HashSet {
 private:
-    struct Node{
+    struct Node {
         string key;
+        string value;
         Node* next;
-        Node(const string& val, Node* nxt = nullptr) : key(val), next(nxt){}
+        Node(const string& k, const string& v, Node* nxt = nullptr) 
+            : key(k), value(v), next(nxt) {}
     };
 
     Node** buckets;
     size_t capacity;
     size_t elementCount;
+
     size_t hashFunction(const string& key) const;
     void clear();
 
@@ -27,9 +31,11 @@ public:
     HashSet(const HashSet& other) = delete;
     HashSet& operator=(const HashSet& other) = delete;
 
-    bool add(const string& key);
+    void add(const string& key, const string& value);
+    
     bool del(const string& key);
-    bool contains(const string& key) const;
+    
+    bool get(const string& key, string& outValue) const;
 
     void loadFromFile(const string& filename);
     void saveToFile(const string& filename) const;   

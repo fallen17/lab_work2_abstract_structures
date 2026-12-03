@@ -6,7 +6,7 @@
 using namespace std;
 
 Subset* readSubsets(size_t& numSets){
-    cout << "кол-во подмножеств ";
+    cout << "кол-во подмножеств: ";
     if(!(cin >> numSets) || numSets == 0){
         numSets = 0;
         return nullptr;
@@ -23,8 +23,9 @@ Subset* readSubsets(size_t& numSets){
             for(size_t j = 0; j < sets[i].size; ++j){
                 cin >> sets[i].elements[j];
             }
-        } 
-        else {sets[i].elements = nullptr;}
+        } else {
+            sets[i].elements = nullptr;
+        }
     }
     return sets;
 }
@@ -38,17 +39,18 @@ void freeSubsets(Subset* sets, size_t numSets){
 }
 
 size_t findInter(const Subset& setA, const Subset& setB, string* commonElements){
-    HashSet hashSet;
+    HashSet table;
+    
     for(size_t i = 0; i < setA.size; ++i){
-        hashSet.add(setA.elements[i]);
+        table.add(setA.elements[i], "1");
     }
 
-    HashSet addedElements;
     size_t count = 0;
+    string status;
     for(size_t i = 0; i < setB.size; ++i){
-        if(hashSet.contains(setB.elements[i]) && !addedElements.contains(setB.elements[i])){
-            addedElements.add(setB.elements[i]);
+        if(table.get(setB.elements[i], status) && status == "1"){
             commonElements[count++] = setB.elements[i];
+            table.add(setB.elements[i], "2"); 
         }
     }
     return count;
@@ -94,6 +96,7 @@ void findMaxPair(const Subset* sets, size_t numSets){
             }
         }
     }
+
     cout << "\nВывод: {";
     printSet(sets[bestIdx1]);
     cout << ", ";
